@@ -88,4 +88,10 @@ The implementation will be reviewed by another team member before being merged i
 
 ## References
 
-Cryptography (n.d.) *Fernet (symmetric encryption).* Available at: https://cryptography.io
+Cryptography (n.d.) *Fernet (symmetric encryption).* Available at: https://cryptography.io/en/latest/fernet/
+
+Cryptography (n.d.) *Key derivation functions.* Available at: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
+
+OWASP (n.d.) *Password Storage Cheat Sheet.* Available at: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+
+Python Software Foundation (n.d.) *sqlite3 — DB-API 2.0 interface for SQLite databases.* Available at: https://docs.python.org/3/library/sqlite3.html
