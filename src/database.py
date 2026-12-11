@@ -110,3 +110,58 @@ def get_passwords():
         """).fetchall()
     finally:
         connection.close()
+
+
+def get_password(record_id):
+    """Retrieve a single password record."""
+    connection = connect_database()
+
+    try:
+        return connection.execute("""
+            SELECT id, website, username, encrypted_password
+            FROM passwords
+            WHERE id = ?
+        """, (record_id,)).fetchone()
+    finally:
+        connection.close()
+
+
+def update_password(record_id, website, username, encrypted_password):
+    """Update an existing encrypted password record."""
+    connection = connect_database()
+
+    try:
+        with connection:
+            cursor = connection.execute("""
+                UPDATE passwords
+                SET website = ?,
+                    username = ?,
+                    encrypted_password = ?
+                WHERE id = ?
+            """, (
+                website,
+                username,
+                encrypted_password,
+                record_id
+            ))
+
+            return cursor.rowcount == 1
+    finally:
+        connection.close()
+
+
+def delete_password(record_id):
+    """Delete a password record from the database."""
+    connection = connect_database()
+
+    try:
+        with connection:
+            cursor = connection.execute("""
+                DELETE FROM passwords
+                WHERE id = ?
+            """, (record_id,))
+
+            return cursor.rowcount == 1
+    finally:
+        connection.close()
+
