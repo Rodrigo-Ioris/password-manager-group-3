@@ -274,6 +274,32 @@ class PasswordManagerApp:
             fg="#15803D"
         ).pack(anchor="w", pady=10)
 
+                # Password search bar
+        search_frame = tk.Frame(content, bg="#F1F5F9")
+        search_frame.pack(fill="x", pady=(5, 10))
+
+        tk.Label(
+            search_frame,
+            text="Search:",
+            font=("Segoe UI", 11),
+            bg="#F1F5F9"
+        ).pack(side="left", padx=(0, 10))
+
+        self.search_var = tk.StringVar()
+
+        search_entry = ttk.Entry(
+            search_frame,
+            textvariable=self.search_var,
+            font=("Segoe UI", 11)
+        )
+        search_entry.pack(side="left", fill="x", expand=True)
+
+        ttk.Button(
+            search_frame,
+            text="Clear",
+            command=lambda: self.search_var.set("")
+        ).pack(side="left", padx=(10, 0))
+
         columns = ("website", "username", "password")
 
         self.password_table = ttk.Treeview(
@@ -321,6 +347,11 @@ class PasswordManagerApp:
             command=self.delete_password
         ).pack(side="left", padx=(0, 10))
 
+        self.search_var.trace_add(
+                    "write",
+                    lambda *_: self.refresh_passwords()
+                )
+
         self.refresh_passwords()
 
     
@@ -330,11 +361,20 @@ class PasswordManagerApp:
         if self.encryption_key is None:
             return
 
+        search_query = self.search_var.get().strip().casefold()
+
         for item in self.password_table.get_children():
             self.password_table.delete(item)
 
         for record in database.get_passwords():
             record_id, website, username, encrypted = record
+
+            if search_query:
+                if (
+                    search_query not in website.casefold()
+                    and search_query not in username.casefold()
+                ):
+                    continue
 
             self.password_table.insert(
                 "",
