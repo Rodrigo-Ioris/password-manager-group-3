@@ -28,11 +28,33 @@ class PasswordManagerApp:
         self.root = root
         self.encryption_key = None
 
+        # Automatic lock configuration
+        self.inactivity_timeout = 300000
+        self.inactivity_timer = None
+
         self.root.title("Password Manager - Group 3")
         self.root.geometry("900x600")
         self.root.minsize(700, 500)
         self.root.configure(bg="#F1F5F9")
         self.root.protocol("WM_DELETE_WINDOW", self.close_app)
+                # Monitor user activity
+        self.root.bind_all(
+            "<KeyPress>",
+            self.reset_inactivity_timer,
+            add="+"
+        )
+
+        self.root.bind_all(
+            "<ButtonPress>",
+            self.reset_inactivity_timer,
+            add="+"
+        )
+
+        self.root.bind_all(
+            "<Motion>",
+            self.reset_inactivity_timer,
+            add="+"
+        )
 
         database.initialise_database()
 
@@ -216,6 +238,7 @@ class PasswordManagerApp:
         )
 
         self.show_dashboard()
+        self.reset_inactivity_timer()
 
     def show_dashboard(self):
         """Display the authenticated dashboard."""
@@ -406,11 +429,16 @@ class PasswordManagerApp:
         if self.encryption_key is None:
             return
 
+        session_key = self.encryption_key
+
         website = simpledialog.askstring(
             "Add Password",
             "Enter website:",
             parent=self.root
         )
+
+        if self.encryption_key is not session_key:
+            return
 
         if not website or not website.strip():
             return
@@ -421,6 +449,9 @@ class PasswordManagerApp:
             parent=self.root
         )
 
+        if self.encryption_key is not session_key:
+            return
+
         if not username or not username.strip():
             return
 
@@ -430,6 +461,9 @@ class PasswordManagerApp:
             show="*",
             parent=self.root
         )
+
+        if self.encryption_key is not session_key:
+            return
 
         if not password:
             return
@@ -466,26 +500,50 @@ class PasswordManagerApp:
                 self.encryption_key
             )
 
-            messagebox.showinfo(
-                "Password Details",
-                f"Website: {record[1]}\n"
-                f"Username: {record[2]}\n"
-                f"Password: {password}"
-            )
+            details_window = tk.Toplevel(self.root)
+            details_window.title("Password Details")
+            details_window.geometry("450x250")
+            details_window.resizable(False, False)
+            details_window.configure(bg="#F1F5F9")
+            details_window.transient(self.root)
+
+            tk.Label(
+                details_window,
+                text="Password Details",
+                font=("Segoe UI", 16, "bold"),
+                bg="#F1F5F9"
+            ).pack(pady=15)
+
+            tk.Label(
+                details_window,
+                text=f"Website: {record[1]}\n"
+                     f"Username: {record[2]}\n"
+                     f"Password: {password}",
+                font=("Segoe UI", 11),
+                bg="#F1F5F9",
+                justify="left"
+            ).pack(pady=15)
+
+            ttk.Button(
+                details_window,
+                text="Close",
+                command=details_window.destroy
+            ).pack(pady=10)
 
         except InvalidToken:
             messagebox.showerror(
                 "Decryption Error",
                 "Unable to decrypt this password."
             )
-
     def edit_password(self):
         """Update an existing password record."""
 
         record = self.get_selected_record()
 
-        if record is None:
+        if record is None or self.encryption_key is None:
             return
+
+        session_key = self.encryption_key
 
         website = simpledialog.askstring(
             "Edit Password",
@@ -493,6 +551,9 @@ class PasswordManagerApp:
             initialvalue=record[1],
             parent=self.root
         )
+
+        if self.encryption_key is not session_key:
+            return
 
         if not website or not website.strip():
             return
@@ -504,6 +565,9 @@ class PasswordManagerApp:
             parent=self.root
         )
 
+        if self.encryption_key is not session_key:
+            return
+
         if not username or not username.strip():
             return
 
@@ -513,6 +577,9 @@ class PasswordManagerApp:
             show="*",
             parent=self.root
         )
+
+        if self.encryption_key is not session_key:
+            return
 
         if password is None:
             return
@@ -544,20 +611,24 @@ class PasswordManagerApp:
                 "Error",
                 "Password record not found."
             )
-
     def delete_password(self):
         """Delete the selected password record."""
 
         record = self.get_selected_record()
 
-        if record is None:
+        if record is None or self.encryption_key is None:
             return
+
+        session_key = self.encryption_key
 
         confirmed = messagebox.askyesno(
             "Confirm Deletion",
             f"Delete the password for {record[1]}?",
             parent=self.root
         )
+
+        if self.encryption_key is not session_key:
+            return
 
         if not confirmed:
             return
@@ -577,15 +648,49 @@ class PasswordManagerApp:
                 "Password record not found."
             )
 
+    def cancel_inactivity_timer(self):
+        """Cancel the current inactivity timer."""
 
+        if self.inactivity_timer is not None:
+            self.root.after_cancel(self.inactivity_timer)
+            self.inactivity_timer = None
+
+    def reset_inactivity_timer(self, event=None):
+        """Restart the timer when the user interacts."""
+
+        self.cancel_inactivity_timer()
+
+        if self.encryption_key is not None:
+            self.inactivity_timer = self.root.after(
+                self.inactivity_timeout,
+                self.auto_lock
+            )
+
+    def auto_lock(self):
+        """Automatically lock the vault after inactivity."""
+
+        self.inactivity_timer = None
+        self.logout()
+
+    def close_dialog_windows(self):
+        """Close application dialog windows."""
+
+        for widget in self.root.winfo_children():
+            if isinstance(widget, tk.Toplevel):
+                widget.destroy()
 
     def logout(self):
-        """End the authenticated session."""
+        """End the current session."""
+
+        self.cancel_inactivity_timer()
         self.encryption_key = None
+        self.close_dialog_windows()
         self.show_login_screen()
 
     def close_app(self):
-        """Release the session key and close the application."""
+        """Safely close the application."""
+
+        self.cancel_inactivity_timer()
         self.encryption_key = None
         self.root.destroy()
 
