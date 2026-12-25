@@ -71,6 +71,22 @@ These optional features are not included in the current implementation.
 
 ## Installation
 
+### Download the Windows executable
+
+Download the latest Windows release:
+
+[Download Password Manager v1.0](https://github.com/Rodrigo-Ioris/password-manager-group-3/releases/tag/v1.0)
+
+1. Download `PasswordManager.exe` from the Assets section.
+2. Save it in a writable folder on your Windows computer.
+3. Double-click the executable to launch the application.
+4. Create a master account and log in.
+
+No separate Python installation is required.
+
+The SQLite database is automatically created in the same
+folder as the executable.
+
 ### 1. Clone the Repository
 
 ```bash
