@@ -7,10 +7,14 @@ data and encrypted passwords.
 """
 
 import sqlite3
+import sys
 from pathlib import Path
 
 
-DB_PATH = Path(__file__).resolve().parent.parent / "password_manager.db"
+if getattr(sys, "frozen", False):
+    DB_PATH = Path(sys.executable).parent / "password_manager.db"
+else:
+    DB_PATH = Path(__file__).resolve().parent.parent / "password_manager.db"
 
 
 def connect_database():
